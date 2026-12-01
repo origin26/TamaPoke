@@ -30,6 +30,38 @@ uint32_t sdTransferAt = 0;
 uint16_t sdTransferFiles = 0;
 SdThumbs thumbs;
 
+#ifdef TAMA_SDL_RWOPS
+// The Android app (android/) ships the sprites and cries INSIDE the APK, where
+// there is no file path to fopen(). SDL_RWFromFile reads a relative path out of
+// the APK's assets instead. Asset paths are never normalised by Android, so the
+// cry path ("mons/../cries/...") is folded here first.
+#include <SDL.h>
+#include <vector>
+static uint8_t *slurp(const std::string &raw, uint32_t *size) {
+  // fold "." and ".." segments and drop the leading slash: "mons/../cries/x" -> "cries/x"
+  std::vector<std::string> parts;
+  size_t at = 0;
+  while (at <= raw.size()) {
+    size_t end = raw.find('/', at);
+    if (end == std::string::npos) end = raw.size();
+    std::string seg = raw.substr(at, end - at);
+    if (seg == "..") { if (!parts.empty()) parts.pop_back(); }
+    else if (!seg.empty() && seg != ".") parts.push_back(seg);
+    at = end + 1;
+  }
+  std::string path;
+  for (const auto &seg : parts) path += (path.empty() ? "" : "/") + seg;
+  SDL_RWops *rw = SDL_RWFromFile(path.c_str(), "rb");
+  if (!rw) return nullptr;
+  Sint64 n = SDL_RWsize(rw);
+  if (n <= 0) { SDL_RWclose(rw); return nullptr; }
+  uint8_t *b = (uint8_t *)malloc((size_t)n);
+  if (!b || SDL_RWread(rw, b, 1, (size_t)n) != (size_t)n) { free(b); SDL_RWclose(rw); return nullptr; }
+  SDL_RWclose(rw);
+  *size = (uint32_t)n;
+  return b;
+}
+#else
 static uint8_t *slurp(const std::string &path, uint32_t *size) {
   FILE *f = fopen(path.c_str(), "rb");
   if (!f) return nullptr;
@@ -43,6 +75,8 @@ static uint8_t *slurp(const std::string &path, uint32_t *size) {
   *size = (uint32_t)n;
   return b;
 }
+
+#endif
 
 // Two bugs lived in the first four lines of this, and both were INVISIBLE:
 //
