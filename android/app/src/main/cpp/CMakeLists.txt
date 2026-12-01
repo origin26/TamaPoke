@@ -31,7 +31,22 @@ if(NOT PROTO_RESULT EQUAL 0)
   message(FATAL_ERROR "genproto.py failed")
 endif()
 file(READ "${REPO}/TamaPoke.ino" SKETCH)
-file(WRITE "${GEN}/sketch.cpp.new" "#include \"proto.h\"\n${SKETCH}")
+# phone_ui.inc goes at the END of the sketch's translation unit: the phone layout
+# needs things the sketch keeps file-local, and this way TamaPoke.ino is untouched.
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/phone_ui.inc" PHONE_UI)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/phone_ui.inc")
+# On the phone the main screen's care arcs and buttons move to that panel, so the
+# sketch's own pair must not also be drawn over the scene. This is the one place
+# the build edits the firmware's text, and it stops the build if the line it
+# edits ever changes rather than quietly drawing both.
+set(DRAW_PAIR "    drawBars();\n    drawButtons();\n")
+string(FIND "${SKETCH}" "${DRAW_PAIR}" PAIR_AT)
+if(PAIR_AT EQUAL -1)
+  message(FATAL_ERROR "TamaPoke.ino no longer has the drawBars()/drawButtons() pair phone_ui.inc replaces")
+endif()
+string(REPLACE "${DRAW_PAIR}" "    if (!phonePanelActive) {\n      drawBars();\n      drawButtons();\n    }\n" SKETCH "${SKETCH}")
+file(WRITE "${GEN}/sketch.cpp.new"
+  "#include \"proto.h\"\n// set by the Android app when it draws the care bars and buttons itself\nbool phonePanelActive = false;\n${SKETCH}\n${PHONE_UI}")
 configure_file("${GEN}/sketch.cpp.new" "${GEN}/sketch.cpp" COPYONLY)
 
 add_library(main SHARED

@@ -6,8 +6,12 @@
 #include <cstring>
 #include <deque>
 #include <mutex>
+#include <atomic>
 #include <thread>
 #include <vector>
+
+// The last sound effect the game queued, for main_android.cpp's vibrator (-2: none).
+std::atomic<int> g_hapticSfx{-2};
 
 namespace {
 
@@ -32,6 +36,11 @@ QueueHandle_t xQueueCreate(size_t count, size_t itemSize) {
 
 int xQueueSend(QueueHandle_t handle, const void *item, uint32_t) {
   auto *q = static_cast<Queue *>(handle);
+  // audio.cpp's queue item starts {uint8_t kind, uint8_t sfx}; kind 0 is a sound
+  // effect (a cry is kind 1). Effects are what the game punctuates with, so they
+  // are what vibrates.
+  const auto *head = static_cast<const uint8_t *>(item);
+  if (q->itemSize >= 2 && head[0] == 0) g_hapticSfx.store(head[1]);
   std::lock_guard<std::mutex> lock(q->mutex);
   if (q->items.size() >= q->capacity) return pdFALSE;   // full: dropped, as on the board
   const auto *bytes = static_cast<const uint8_t *>(item);

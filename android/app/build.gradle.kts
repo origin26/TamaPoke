@@ -2,9 +2,12 @@ plugins {
     id("com.android.application")
 }
 
-// Release signing comes from the environment (GitHub secrets in CI). Without it
-// the APK is signed with the debug key: it installs, but cannot update an APK
-// signed with another key.
+// Signing. Android only installs an update over an app signed with the SAME
+// key, and uninstalling first deletes the save -- so every build must sign
+// with one key. With GitHub secrets set (see README) that is your private
+// release key. Without them it is keys/tamapoke-shared.keystore, committed on
+// purpose: a fixed key, so updates install in place. It is not a secret, so it
+// only proves "built from this repository", which is all a sideloaded game needs.
 val releaseKeystore = System.getenv("TAMAPOKE_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
 val sdlJava = file("../third_party/SDL/android-project/app/src/main/java")
 val gameAssets = layout.buildDirectory.dir("generated/tamapoke-assets")
@@ -39,12 +42,17 @@ android {
     }
 
     signingConfigs {
-        if (releaseKeystore != null) {
-            create("release") {
+        create("release") {
+            if (releaseKeystore != null) {
                 storeFile = releaseKeystore
                 storePassword = System.getenv("TAMAPOKE_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("TAMAPOKE_KEY_ALIAS")
                 keyPassword = System.getenv("TAMAPOKE_KEY_PASSWORD")
+            } else {
+                storeFile = file("../keys/tamapoke-shared.keystore")
+                storePassword = "tamapoke"
+                keyAlias = "tamapoke"
+                keyPassword = "tamapoke"
             }
         }
     }
@@ -52,8 +60,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = if (releaseKeystore != null) signingConfigs.getByName("release")
-                            else signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 

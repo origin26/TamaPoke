@@ -7,3 +7,4 @@ local.properties
 third_party/
 *.jks
 *.keystore
+!keys/tamapoke-shared.keystore

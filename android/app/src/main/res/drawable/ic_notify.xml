@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification icon: a white silhouette, as the status bar requires. The
+     round-screened handheld of the launcher icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2 A10,10 0 1,1 11.99,2 Z M12,5 A7,7 0 1,0 12.01,5 Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M12,8.5 C14.5,8.5 16,10.6 16,12.8 C16,15 14.2,16.5 12,16.5 C9.8,16.5 8,15 8,12.8 C8,10.6 9.5,8.5 12,8.5 Z" />
+</vector>
