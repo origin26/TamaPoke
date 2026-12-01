@@ -31,7 +31,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
+      - run: echo "Android SDK from the runner image in $ANDROID_HOME"
       - uses: gradle/actions/setup-gradle@v4
 
       - name: SDL2 sources
